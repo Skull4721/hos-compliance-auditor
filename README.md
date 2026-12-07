@@ -1,5 +1,7 @@
 # HOS Compliance Auditor
 
+[![CI](https://github.com/Skull4721/hos-compliance-auditor/actions/workflows/ci.yml/badge.svg)](https://github.com/Skull4721/hos-compliance-auditor/actions/workflows/ci.yml)
+
 A rules engine for the FMCSA Hours of Service (HOS) regulations that apply to property-carrying
 commercial motor vehicle drivers. Give it a driver's ELD duty-status log and it:
 
@@ -203,6 +205,33 @@ ruff check . && ruff format --check .
   6:59 of sleeper do not.
 - Parser validation, the web routes (including HTML escaping of notes and upload size limits), the CLI
   exit codes, and every sample's documented result.
+
+## Tech stack
+
+| Area | Tools |
+|---|---|
+| Language | Python 3.12+ |
+| Rules engine | Pure Python with timezone-aware datetimes (tzdata) |
+| Web | FastAPI, Uvicorn, Jinja2, SVG log grids |
+| Input | JSON and CSV driver logs |
+| Quality | pytest + coverage (85% gate), Ruff |
+| CI | GitHub Actions |
+
+## Project layout
+
+```text
+src/hos_auditor/             Log parsing, HOS rules engine, CLI and web app
+samples/                     Example driver logs, clean and with violations
+scripts/generate_samples.py  Regenerates the sample files (CI checks they are current)
+docs/                        Screenshots
+tests/                       pytest suite
+```
+
+## What CI checks
+
+Every push and pull request runs [GitHub Actions](.github/workflows/ci.yml):
+
+- **Test**: Lint; Samples are up to date; Test; CLI smoke test
 
 ## Design decisions and interpretations
 
