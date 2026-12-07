@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% block title %}Audit result - HOS Compliance Auditor{% endblock %}
+{% block content %}
+{% set a = data.available %}
+<section class="result-head">
+  <div>
+    <p class="source">{{ source }}{% if driver %} &middot; {{ driver }}{% endif %}</p>
+    <h1>{% if data.compliant %}No violations found{% else %}{{ data.violations | rejectattr('provisional') | list | length }} violation{{ '' if (data.violations | rejectattr('provisional') | list | length) == 1 else 's' }} found{% endif %}</h1>
+    <p class="meta">Cycle {{ data.cycle }} &middot; home terminal {{ data.home_terminal_tz }}{% if data.short_haul %} &middot; short-haul log{% endif %}</p>
+  </div>
+  <span class="badge {{ 'ok' if data.compliant else 'bad' }}">{{ 'Compliant' if data.compliant else 'Not compliant' }}</span>
+</section>
+
+<section class="panel" aria-labelledby="avail-h">
+  <h2 id="avail-h">Available now <small>as of {{ a.as_of_local }} (end of log)</small></h2>
+  <p class="status-line">{{ a.current_status }}</p>
+  <div class="tiles">
+    <div class="tile main"><span>Can drive for</span><strong>{{ a.can_drive_for }}</strong><em>limited by {{ a.limiting_factor }}</em></div>
+    <div class="tile"><span>11-hour drive clock</span><strong>{{ a.drive_left }}</strong></div>
+    <div class="tile"><span>14-hour window</span><strong>{{ a.window_left }}</strong></div>
+    <div class="tile"><span>{{ data.cycle }} cycle</span><strong>{{ a.cycle_left }}</strong></div>
+    <div class="tile"><span>Break required in</span><strong>{{ a.break_due_in }}</strong></div>
+  </div>
+  <ul class="facts">
+    {% if a.reset_complete_at %}<li>10-hour reset would complete: <b>{{ a.reset_complete_at_local }}</b></li>{% endif %}
+    <li>34-hour restart would complete: <b>{{ a.restart_complete_at_local }}</b></li>
+    {% if a.adverse_extension_active %}<li>Adverse driving conditions extension is active (+2:00).</li>{% endif %}
+    {% for h in a.hints %}<li>{{ h }}</li>{% endfor %}
+  </ul>
+</section>
+
+<section class="panel" aria-labelledby="viol-h">
+  <h2 id="viol-h">Violations</h2>
+  {% if data.violations %}
+  <table class="viol">
+    <thead><tr><th>Rule</th><th>Started</th><th>Over by</th><th>Severity</th><th>What happened</th></tr></thead>
+    <tbody>
+    {% for v in data.violations %}
+      <tr class="{{ 'prov' if v.provisional else '' }}">
+        <td><b>{{ v.title }}</b><br><small>{{ v.citation }}</small></td>
+        <td class="num">{{ v.start_local }}<br><small>to {{ v.end_local }}</small></td>
+        <td class="num">{{ v.over }}</td>
+        <td><span class="sev {{ v.severity }}">{{ v.severity }}{% if v.provisional %} (provisional){% endif %}</span></td>
+        <td>{{ v.explanation }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="ok-text">Every driving minute in this log is within the 11-hour, 14-hour, 30-minute break and {{ data.cycle }} limits.</p>
+  {% endif %}
+</section>
+
+<section class="panel" aria-labelledby="grid-h">
+  <h2 id="grid-h">Daily log grids</h2>
+  <p class="legend"><span class="sw line"></span> duty status <span class="sw viol"></span> driving that broke a rule</p>
+  {% for recap, svg in days %}
+  <figure class="day">
+    <figcaption>{{ recap.day.strftime('%A, %B %d, %Y') }}{% if recap.restart_completed %} <span class="pill">34-hour restart completed</span>{% endif %}</figcaption>
+    <div class="gridwrap">{{ svg }}</div>
+  </figure>
+  {% endfor %}
+</section>
+
+<section class="panel" aria-labelledby="recap-h">
+  <h2 id="recap-h">Recap ({{ data.cycle }}, limit {{ data.cycle_limit }})</h2>
+  <table class="recap">
+    <thead><tr><th>Day</th><th>Driving</th><th>On duty (ND)</th><th>On duty total</th><th>Sleeper</th><th>Off duty</th><th>Cycle total</th><th>Available tomorrow</th></tr></thead>
+    <tbody>
+    {% for d in data.recap %}
+      <tr>
+        <td>{{ d.date }}{% if d.restart_completed %} <span class="pill">restart</span>{% endif %}</td>
+        <td class="num">{{ d.driving }}</td><td class="num">{{ d.on_duty_not_driving }}</td>
+        <td class="num"><b>{{ d.on_duty_total }}</b></td><td class="num">{{ d.sleeper }}</td><td class="num">{{ d.off_duty }}</td>
+        <td class="num">{{ d.cycle_total }}</td><td class="num">{{ d.available_tomorrow }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  <p class="hint">Cycle total counts on-duty time (driving plus on duty not driving) in the last {{ '8' if data.cycle == '70/8' else '7' }} days, starting over after a 34-hour restart. Available tomorrow is the limit minus the hours that stay in tomorrow's window.</p>
+</section>
+
+{% if data.splits or data.notices %}
+<section class="panel" aria-labelledby="notes-h">
+  <h2 id="notes-h">Split sleeper pairs and notes</h2>
+  <ul class="facts">
+    {% for s in data.splits %}<li><span class="pill">split</span> {{ s }}</li>{% endfor %}
+    {% for n in data.notices %}<li><span class="pill {{ n.kind }}">{{ n.kind }}</span> {{ n.message }}{% if n.citation %} <small>({{ n.citation }})</small>{% endif %}</li>{% endfor %}
+  </ul>
+</section>
+{% endif %}
+
+<details class="panel">
+  <summary>Normalized log (JSON input format)</summary>
+  <pre>{{ log_json }}</pre>
+</details>
+{% endblock %}

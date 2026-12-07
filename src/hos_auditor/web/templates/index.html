@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="intro">
+  <h1>Audit a driver's duty-status log</h1>
+  <p>Give it an ELD export (off duty, sleeper berth, driving, on duty) and it finds every
+    Hours of Service violation with the time and the rule, then works out the hours available right now.</p>
+</section>
+
+{% if issues %}
+<section class="panel error" role="alert">
+  <h2>The log could not be analyzed</h2>
+  <ul>{% for issue in issues %}<li>{{ issue }}</li>{% endfor %}</ul>
+</section>
+{% endif %}
+
+<div class="columns">
+  <section class="panel">
+    <h2>Try a sample week</h2>
+    <ul class="samples">
+      {% for s in samples %}
+      <li>
+        <a href="/sample/{{ s.key }}">{{ s.title }}</a>
+        <span>{{ s.description }}</span>
+        <small>Expected: {{ s.expect }} &middot; <a href="/api/samples/{{ s.key }}">raw JSON</a></small>
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
+
+  <section class="panel">
+    <h2>Paste or upload a log</h2>
+    <form method="post" action="/analyze" enctype="multipart/form-data">
+      <label for="log_text">JSON or CSV</label>
+      <textarea id="log_text" name="log_text" rows="12" spellcheck="false"
+        placeholder="status,start,end,note,adverse&#10;OFF,2026-04-05T18:00-06:00,2026-04-06T06:00-06:00,,&#10;ON,2026-04-06T06:00-06:00,2026-04-06T06:30-06:00,Pre-trip,&#10;D,2026-04-06T06:30-06:00,2026-04-06T11:30-06:00,,">{{ form.log_text or '' }}</textarea>
+      <label for="upload">or upload a file (.json or .csv, up to 1 MB)</label>
+      <input id="upload" name="upload" type="file" accept=".json,.csv,application/json,text/csv">
+      <div class="row">
+        <div>
+          <label for="tz">Home-terminal time zone</label>
+          <input id="tz" name="tz" value="{{ form.tz or '' }}" placeholder="from file, or America/Chicago">
+        </div>
+        <div>
+          <label for="cycle">Cycle</label>
+          <select id="cycle" name="cycle">
+            <option value="" {% if not form.cycle %}selected{% endif %}>from file (default 70/8)</option>
+            <option value="70/8" {% if form.cycle == '70/8' %}selected{% endif %}>70 hours / 8 days</option>
+            <option value="60/7" {% if form.cycle == '60/7' %}selected{% endif %}>60 hours / 7 days</option>
+          </select>
+        </div>
+      </div>
+      <label class="check"><input type="checkbox" name="short_haul" value="true" {% if form.short_haul %}checked{% endif %}>
+        150 air-mile short-haul log (395.1(e)(1))</label>
+      <button type="submit">Audit log</button>
+    </form>
+    <p class="hint">Every minute must have a status: gaps and overlaps are rejected. Times without a UTC offset
+      are read in the home-terminal time zone. Mark a driving row <code>adverse=true</code> to use the
+      adverse driving conditions extension.</p>
+  </section>
+</div>
+{% endblock %}

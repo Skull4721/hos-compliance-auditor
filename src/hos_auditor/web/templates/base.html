@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}HOS Compliance Auditor{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', path='style.css') }}">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/">HOS Compliance Auditor</a>
+    <span class="tag">FMCSA Part 395, property-carrying</span>
+    <nav><a href="/">New audit</a><a href="/api/docs">API</a></nav>
+  </header>
+  <div class="disclaimer" role="note">
+    <strong>Educational tool.</strong> Not legal advice and not an ELD. It does not replace a certified ELD,
+    your carrier's safety department or the regulations at 49 CFR Part 395.
+  </div>
+  <main>
+    {% block content %}{% endblock %}
+  </main>
+  <footer>
+    Rules: 49 CFR 395.1, 395.2, 395.3, 395.8 (2020 HOS final rule). Times shown in the home-terminal time zone.
+  </footer>
+</body>
+</html>
