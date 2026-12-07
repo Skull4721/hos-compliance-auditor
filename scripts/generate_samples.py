@@ -20,7 +20,7 @@ def main() -> None:
         (out / f"{key}.json").write_text(json.dumps(sample.as_dict(), indent=2) + "\n", encoding="utf-8")
     clean = SAMPLES["eleven_hour_violation"].as_dict()
     with (out / "eleven_hour_violation.csv").open("w", newline="", encoding="utf-8") as fh:
-        writer = csv.DictWriter(fh, fieldnames=["status", "start", "end", "note", "adverse"])
+                writer = csv.DictWriter(fh, fieldnames=["status", "start", "end", "note", "adverse"], lineterminator="\n")
         writer.writeheader()
         for event in clean["events"]:
             writer.writerow({k: event.get(k, "") for k in writer.fieldnames})
